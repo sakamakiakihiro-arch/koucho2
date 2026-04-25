@@ -1,0 +1,826 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="校長試問">
+<title>校長口頭試問 演習</title>
+<style>
+  :root {
+    --bg: #f5f1e8;
+    --bg-card: #fffdf7;
+    --ink: #1a1a1a;
+    --ink-soft: #5a5a5a;
+    --accent: #8b1e1e;
+    --accent-soft: #c8a4a4;
+    --line: #d8d0bf;
+    --gold: #b8893f;
+    --shadow: rgba(60, 40, 20, 0.08);
+    --ok: #2d6a4f;
+    --maybe: #c08c1f;
+    --ng: #a02c2c;
+  }
+  
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  
+  html, body {
+    height: 100%;
+    overscroll-behavior: none;
+  }
+  
+  body {
+    font-family: "Hiragino Mincho ProN", "Yu Mincho", "YuMincho", "Noto Serif JP", serif;
+    background: var(--bg);
+    color: var(--ink);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    -webkit-font-smoothing: antialiased;
+    line-height: 1.7;
+  }
+  
+  header {
+    padding: 14px 20px;
+    background: var(--bg-card);
+    border-bottom: 1px solid var(--line);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+  
+  .title {
+    font-size: 16px;
+    font-weight: 600;
+    letter-spacing: 0.05em;
+    color: var(--ink);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  
+  .title::before {
+    content: "校";
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    background: var(--accent);
+    color: var(--bg-card);
+    border-radius: 4px;
+    font-size: 14px;
+    font-weight: bold;
+  }
+  
+  .controls {
+    display: flex;
+    gap: 6px;
+    align-items: center;
+    flex-wrap: wrap;
+  }
+  
+  .mode-btn {
+    font-family: inherit;
+    font-size: 13px;
+    padding: 7px 12px;
+    border: 1px solid var(--line);
+    background: var(--bg-card);
+    color: var(--ink-soft);
+    border-radius: 999px;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    white-space: nowrap;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+  
+  .mode-btn .count {
+    background: var(--bg);
+    color: var(--ink-soft);
+    padding: 1px 7px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+  }
+  
+  .mode-btn.active {
+    background: var(--accent);
+    color: var(--bg-card);
+    border-color: var(--accent);
+  }
+  
+  .mode-btn.active .count {
+    background: rgba(255,255,255,0.25);
+    color: var(--bg-card);
+  }
+  
+  .mode-btn:not(.active):hover {
+    background: var(--bg);
+  }
+  
+  .progress-bar {
+    height: 3px;
+    background: var(--line);
+    width: 100%;
+  }
+  
+  .progress-fill {
+    height: 100%;
+    background: var(--accent);
+    transition: width 0.3s ease;
+    width: 0%;
+  }
+  
+  main {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-start;
+    padding: 20px 20px 110px;
+    max-width: 760px;
+    width: 100%;
+    margin: 0 auto;
+  }
+  
+  .meta-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    width: 100%;
+    margin-bottom: 14px;
+    font-size: 13px;
+    color: var(--ink-soft);
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  
+  .meta-num {
+    font-family: "Hiragino Mincho ProN", "Yu Mincho", serif;
+    font-size: 14px;
+    letter-spacing: 0.1em;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  
+  .red-badge {
+    display: inline-block;
+    padding: 2px 8px;
+    background: var(--accent);
+    color: var(--bg-card);
+    border-radius: 3px;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.05em;
+  }
+  
+  .judge-badge {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 3px;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.05em;
+  }
+  .judge-badge.ok { background: var(--ok); color: white; }
+  .judge-badge.maybe { background: var(--maybe); color: white; }
+  .judge-badge.ng { background: var(--ng); color: white; }
+  
+  .stats {
+    font-variant-numeric: tabular-nums;
+  }
+  
+  .card {
+    width: 100%;
+    background: var(--bg-card);
+    border: 1px solid var(--line);
+    border-radius: 4px;
+    box-shadow: 0 2px 12px var(--shadow);
+    padding: 28px 26px;
+    position: relative;
+    min-height: 200px;
+  }
+  
+  .card::before {
+    content: "";
+    position: absolute;
+    top: 0; left: 0;
+    width: 4px; height: 100%;
+    background: var(--gold);
+    border-radius: 4px 0 0 4px;
+  }
+  
+  .question-label, .answer-label {
+    font-size: 11px;
+    color: var(--ink-soft);
+    letter-spacing: 0.3em;
+    margin-bottom: 12px;
+    font-weight: 600;
+  }
+  
+  .question-label::before { content: "問　"; }
+  .answer-label::before { content: "答　"; }
+  
+  .question-text {
+    font-size: 18px;
+    line-height: 1.9;
+    color: var(--ink);
+    font-weight: 500;
+  }
+  
+  .answer-section {
+    margin-top: 22px;
+    padding-top: 22px;
+    border-top: 1px dashed var(--line);
+    display: none;
+  }
+  
+  .answer-section.visible {
+    display: block;
+    animation: fadeIn 0.2s ease;
+  }
+  
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(-4px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  
+  .answer-text {
+    font-size: 19px;
+    line-height: 1.9;
+    color: var(--accent);
+    font-weight: 600;
+    white-space: pre-wrap;
+  }
+  
+  .reveal-area {
+    margin-top: 22px;
+    text-align: center;
+  }
+  
+  .reveal-btn {
+    font-family: inherit;
+    font-size: 15px;
+    padding: 12px 36px;
+    border: 1px solid var(--ink);
+    background: transparent;
+    color: var(--ink);
+    border-radius: 999px;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    letter-spacing: 0.15em;
+  }
+  
+  .reveal-btn:hover {
+    background: var(--ink);
+    color: var(--bg-card);
+  }
+  
+  .reveal-btn:active {
+    transform: scale(0.98);
+  }
+  
+  .judge-row {
+    margin-top: 18px;
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 8px;
+  }
+  
+  .judge-btn {
+    font-family: inherit;
+    font-size: 14px;
+    padding: 14px 8px;
+    border: 2px solid var(--line);
+    background: var(--bg-card);
+    border-radius: 6px;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    font-weight: 600;
+  }
+  
+  .judge-btn[data-judge="ok"] { color: var(--ok); }
+  .judge-btn[data-judge="maybe"] { color: var(--maybe); }
+  .judge-btn[data-judge="ng"] { color: var(--ng); }
+  
+  .judge-btn[data-judge="ok"].current { background: var(--ok); color: white; border-color: var(--ok); }
+  .judge-btn[data-judge="maybe"].current { background: var(--maybe); color: white; border-color: var(--maybe); }
+  .judge-btn[data-judge="ng"].current { background: var(--ng); color: white; border-color: var(--ng); }
+  
+  .judge-btn:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 2px 6px var(--shadow);
+  }
+  
+  .judge-btn:active { transform: scale(0.98); }
+  
+  .judge-hint {
+    font-size: 12px;
+    color: var(--ink-soft);
+    text-align: center;
+    margin-top: 10px;
+  }
+  
+  .nav-bar {
+    position: fixed;
+    bottom: 0; left: 0; right: 0;
+    background: var(--bg-card);
+    border-top: 1px solid var(--line);
+    padding: 12px 14px calc(12px + env(safe-area-inset-bottom));
+    display: flex;
+    gap: 8px;
+    justify-content: center;
+    align-items: center;
+    box-shadow: 0 -2px 12px var(--shadow);
+  }
+  
+  .nav-btn {
+    font-family: inherit;
+    font-size: 14px;
+    padding: 12px 18px;
+    border: 1px solid var(--line);
+    background: var(--bg-card);
+    color: var(--ink);
+    border-radius: 6px;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    font-weight: 500;
+    flex: 1;
+    max-width: 200px;
+  }
+  
+  .nav-btn.primary {
+    background: var(--ink);
+    color: var(--bg-card);
+    border-color: var(--ink);
+  }
+  
+  .nav-btn:hover { transform: translateY(-1px); }
+  .nav-btn:active { transform: scale(0.98); }
+  .nav-btn:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+    transform: none;
+  }
+  
+  .icon-btn {
+    font-size: 18px;
+    padding: 12px 12px;
+    flex: 0;
+    min-width: 46px;
+  }
+  
+  .empty-state {
+    text-align: center;
+    padding: 60px 20px;
+    color: var(--ink-soft);
+  }
+  
+  /* Mobile */
+  @media (max-width: 600px) {
+    header {
+      padding: 10px 14px;
+      gap: 8px;
+    }
+    .title { font-size: 13px; }
+    .title::before { width: 24px; height: 24px; font-size: 12px; }
+    .mode-btn { font-size: 11px; padding: 5px 9px; gap: 4px; }
+    .mode-btn .count { font-size: 10px; padding: 1px 5px; }
+    main { padding: 14px 12px 110px; }
+    .card { padding: 22px 18px; }
+    .question-text { font-size: 16px; }
+    .answer-text { font-size: 17px; }
+    .nav-btn { padding: 12px 12px; font-size: 13px; }
+    .judge-btn { font-size: 13px; padding: 12px 4px; }
+  }
+  
+  .kbd-hint {
+    position: fixed;
+    bottom: 80px; right: 16px;
+    font-size: 10px;
+    color: var(--ink-soft);
+    background: var(--bg-card);
+    padding: 6px 10px;
+    border-radius: 4px;
+    border: 1px solid var(--line);
+    opacity: 0.7;
+  }
+  
+  @media (max-width: 768px) {
+    .kbd-hint { display: none; }
+  }
+  
+  .toast {
+    position: fixed;
+    top: 70px;
+    left: 50%;
+    transform: translateX(-50%) translateY(-20px);
+    background: var(--ink);
+    color: var(--bg-card);
+    padding: 10px 18px;
+    border-radius: 999px;
+    font-size: 13px;
+    box-shadow: 0 4px 14px rgba(0,0,0,0.2);
+    z-index: 100;
+    opacity: 0;
+    pointer-events: none;
+    transition: all 0.25s ease;
+  }
+  
+  .toast.show {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+  }
+  
+  .summary-bar {
+    width: 100%;
+    background: var(--bg-card);
+    border: 1px solid var(--line);
+    border-radius: 4px;
+    padding: 10px 14px;
+    margin-bottom: 14px;
+    font-size: 12px;
+    color: var(--ink-soft);
+    display: flex;
+    justify-content: space-around;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  
+  .summary-item {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    font-variant-numeric: tabular-nums;
+  }
+  
+  .summary-item .dot {
+    display: inline-block;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+  }
+  
+  .dot.ok { background: var(--ok); }
+  .dot.maybe { background: var(--maybe); }
+  .dot.ng { background: var(--ng); }
+  .dot.unseen { background: var(--line); }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="title">校長口頭試問 演習</div>
+  <div class="controls" id="modeControls">
+    <button class="mode-btn active" data-mode="all">全問<span class="count" id="cnt-all">0</span></button>
+    <button class="mode-btn" data-mode="red">令和8年度<span class="count" id="cnt-red">0</span></button>
+    <button class="mode-btn" data-mode="ng">❌要復習<span class="count" id="cnt-ng">0</span></button>
+    <button class="mode-btn" data-mode="maybe">🔺うろ覚え<span class="count" id="cnt-maybe">0</span></button>
+    <button class="mode-btn" data-mode="unseen">未学習<span class="count" id="cnt-unseen">0</span></button>
+  </div>
+</header>
+
+<div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+
+<div class="toast" id="toast"></div>
+
+<main>
+  <div class="summary-bar" id="summaryBar">
+    <div class="summary-item"><span class="dot ok"></span>⭕️ <span id="sumOk">0</span></div>
+    <div class="summary-item"><span class="dot maybe"></span>🔺 <span id="sumMaybe">0</span></div>
+    <div class="summary-item"><span class="dot ng"></span>❌ <span id="sumNg">0</span></div>
+    <div class="summary-item"><span class="dot unseen"></span>未 <span id="sumUnseen">0</span></div>
+  </div>
+  
+  <div class="meta-row">
+    <div class="meta-num" id="metaNum">問 1</div>
+    <div class="stats" id="stats">1 / 185</div>
+  </div>
+  
+  <div class="card" id="card">
+    <div class="question-label">QUESTION</div>
+    <div class="question-text" id="questionText"></div>
+    
+    <div class="reveal-area" id="revealArea">
+      <button class="reveal-btn" id="revealBtn">解答を見る</button>
+    </div>
+    
+    <div class="answer-section" id="answerSection">
+      <div class="answer-label">ANSWER</div>
+      <div class="answer-text" id="answerText"></div>
+      <div class="judge-row">
+        <button class="judge-btn" data-judge="ok">⭕️ できた</button>
+        <button class="judge-btn" data-judge="maybe">🔺 うろ覚え</button>
+        <button class="judge-btn" data-judge="ng">❌ 要復習</button>
+      </div>
+      <div class="judge-hint">判定すると自動で次へ進みます</div>
+    </div>
+  </div>
+</main>
+
+<div class="kbd-hint">Space:解答／→次へ／←前へ／1⭕️ 2🔺 3❌</div>
+
+<div class="nav-bar">
+  <button class="nav-btn icon-btn" id="resetBtn" title="このモードを最初から">⏮</button>
+  <button class="nav-btn icon-btn" id="shuffleBtn" title="シャッフル">🔀</button>
+  <button class="nav-btn" id="prevBtn">← 前へ</button>
+  <button class="nav-btn primary" id="nextBtn">次へ →</button>
+</div>
+
+<script>
+const QUESTIONS = [{"num": 1, "red": true, "q": "特別支援学級に在籍していない特別な配慮を要する児童生徒が学ぶ場にはどのようなものがありますか？", "a": "通級による指導"}, {"num": 2, "red": true, "q": "特別支援学級で教科指導以外に行う指導は何ですか？", "a": "自立活動"}, {"num": 3, "red": true, "q": "療養休暇で休暇報告書と医師の診断書を提出するのは、何日以上の時ですか？", "a": "８日以上"}, {"num": 4, "red": true, "q": "療養休暇のクーリング期間は何日ですか？", "a": "連続２０日の出勤"}, {"num": 5, "red": true, "q": "学校運営協議会の設置や役割に関して定めた法令は何ですか？", "a": "地方教育行政の組織及び運営に関する法律"}, {"num": 6, "red": true, "q": "令和７年度学校教育指導方針の重点の中で、「すべての可能性を引き出す活力ある学校づくり」のためには３つの柱がある。「カリキュラムマネジメントの確立」「安心して学べる環境の保障」ともう一つは何ですか？", "a": "未来を拓く学びの展開"}, {"num": 7, "red": true, "q": "教員の懲戒処分は、免職、停職、減給とあと一つはなんですか?", "a": "戒告"}, {"num": 8, "red": true, "q": "学校教育法第１１条で定められていることは、何ですか？", "a": "体罰の禁止"}, {"num": 9, "red": true, "q": "学校教育法第１１条に抵触した場合、問われる責任が３つあります。それは何ですか？", "a": "行政上の責任\n民事上の責任\n刑事上の責任"}, {"num": 10, "red": true, "q": "育児休業等に係る業務負担の加算手当は、何日以上の時ですか？", "a": "５６日以上"}, {"num": 11, "red": true, "q": "いじめの定義は何ですか？", "a": "児童生徒が、一定の人的関係にある他の児童生徒から、心理的・物理的な影響を与える行為（ネット含む）を受け、その対象となった児童生徒が心身の苦痛を感じているもの"}, {"num": 12, "red": true, "q": "学校教育法施行規則で定められている、校長が作成しなければならないものとは？", "a": "学習指導要録"}, {"num": 13, "red": true, "q": "問題番号１２の保存年限は？", "a": "学籍に関する記録　２０年\n指導に関する記録　　５年"}, {"num": 14, "red": true, "q": "飲酒運転を行った場合の処分は、どのようになりますか？", "a": "免職または停職"}, {"num": 15, "red": true, "q": "令和７年４月１日付で育児に係る特別休暇を拡充することになりました。 家族看護等休暇で、看護の対象として新たに何が追加されましたか？", "a": "孫"}, {"num": 16, "red": true, "q": "家族看護等休暇について、取得する理由として新たに加えられたのは何ですか。「学校行事です」と答えると、「どのような学校行事ですか」と問われた。", "a": "入学式、卒業式"}, {"num": 17, "red": true, "q": "令和７年度学校教育指導方針の中で、児童が安心して学べる魅力ある学校・学級づくりにおいて、各教科と生徒指導を一体化させた授業づくりが大切だと示されています。そのために４つの視点が示されています。それは何ですか？", "a": "自己存在感の享受\n共感的な人間関係\n安全安心な風土の醸成\n自己決定の場"}, {"num": 18, "red": true, "q": "教職員の研修の充実のために、茨城県公立の小学校等の校長及び教員の資質の向上に関する指標やキャリアステージに応じた教員の研修が示されました。そうした研修を踏まえて、一人一人の研修履歴を記録するための「全国教員研修プラットフォーム」が活用されています。その通称は何ですか。", "a": "Ｐｌａｎｔ"}, {"num": 19, "red": true, "q": "教員評価は、教員一人一人の資質・能力の向上のために行われますが、もう一つの目的は何ですか。", "a": "学校全体の活性化・教育力の向上"}, {"num": 20, "red": true, "q": "労働基準法では、勤務時間が６時間を超えると労働時間の途中に休憩時間をとることが決められています。どのくらいとればよいですか。", "a": "４５分"}, {"num": 21, "red": true, "q": "茨城県公立の小学校等の校長及び教員の資質の向上に関する指標」の発展・充実期にあたる職員に求められているのは、「校務分掌の企画調整」の他に何がありますか。", "a": "若手教員への支援"}, {"num": 22, "red": false, "q": "公務員の職務上の義務は３つあります。その中から１つあげてください。", "a": "服務の宣誓\n職務上の命令に従う義務\n職務に専念する義務"}, {"num": 23, "red": false, "q": "学級改善支援事業は最大で何週の経過措置が可能ですか？", "a": "３６週"}, {"num": 24, "red": false, "q": "いじめ問題の防止対策のため、平成２５年９月に制定された法令とは何ですか？法令名をあげてください。", "a": "いじめ防止対策推進法"}, {"num": 25, "red": false, "q": "いばらき教育プランの基本理念は何ですか？", "a": "活力があり、県民が日本一幸せな県"}, {"num": 26, "red": false, "q": "児童手当３歳未満の第１子、第２子は月いくらか？", "a": "１５０００円"}, {"num": 27, "red": false, "q": "学校保健安全法における学校三師とは何ですか？", "a": "学校医\n学校歯科医\n学校薬剤師"}, {"num": 28, "red": false, "q": "公務員の身分上の義務は５つあります。その中から１つあげてください。", "a": "信用失墜行為の禁止\n秘密を守る義務\n政治的行為の制限\n争議行為の禁止\n営利企業等の従事制限"}, {"num": 29, "red": false, "q": "教員評価の目的は何ですか？", "a": "教員一人一人の資質能力の向上\n学校全体の活性化・教育力の向上"}, {"num": 30, "red": false, "q": "仕事・子育て両立支援ガイドブックからの出題の出題です。配偶者出産休暇の取得可能日数は何日ですか？", "a": "５日"}, {"num": 31, "red": false, "q": "校内フリースクールにおける３つの支援とは何ですか？その中から１つあげてください。", "a": "学習支援\n人間関係を築くための支援\n心の安定を図る支援"}, {"num": 32, "red": false, "q": "「通級による指導」の指導時間は年間何単位時間までとされているか？", "a": "２８０時間"}, {"num": 33, "red": false, "q": "校長の法律上の責任は３つあります。３つとはどんな責任ですか？", "a": "行政責任\n民事責任\n刑事責任"}, {"num": 34, "red": false, "q": "校長の職務上の責任は４つあります。４つとはどんな責任ですか？", "a": "学校教育にかかわる責任\n児童生徒にかかわる責任\n教職員にかかわる責任\n施設設備にかかわる責任"}, {"num": 35, "red": false, "q": "公務員の休暇は４つあります。１つ目は年次休暇、二つ目が特別休暇です。残りの２つは何ですか。", "a": "療養休暇\n介護休暇"}, {"num": 36, "red": false, "q": "「探究的な学び」とはどんな学びですか？", "a": "自分から課題を見つけて、解決することを繰り返す学びです。"}, {"num": 37, "red": false, "q": "仕事・子育て両立支援ガイドブックからの出題の出題です。男性職員が活用できる休暇制度にはどのようなものがありますか？１つあげてください。", "a": "配偶者出産休暇\n育児参加休暇\n産後家族看護休暇\n新生児育児参加休暇"}, {"num": 38, "red": false, "q": "部活動の教員特殊業務手当の問題です。業務に従事した時間が引き続き４時間程度のものは何円か？", "a": "３６００円"}, {"num": 39, "red": false, "q": "短期出生サポート休暇は年間何日とれますか？", "a": "１０日"}, {"num": 40, "red": false, "q": "児童が虐待されていると思われる場合に行う通告先の機関名を２つあげてください。", "a": "児童相談所\n福祉事務所（市町村対応窓口）"}, {"num": 41, "red": false, "q": "教員のキャリアステージは第１期から第４期まで定められています。その中で第１期は何期と定められていますか？", "a": "第１期　形成期\n第２期  成長期\n第３期  発展・充実期\n第４期　貢献・深化期"}, {"num": 42, "red": false, "q": "仕事・子育て両立支援ガイドブックからの出題です。家族看護等休暇は年に何日取得できますか？", "a": "年５日"}, {"num": 43, "red": false, "q": "教務主任や所定の基準を満たした省令主任に支給される、１日２００円の手当を何と言いますか？", "a": "教育業務連絡指導手当"}, {"num": 44, "red": false, "q": "中学校非常勤講師（定数くずし）は年間何時以内の配置になるか。", "a": "６３０時間"}, {"num": 45, "red": false, "q": "学校評価は３つに整理される。３つとはどんな評価か？", "a": "自己評価\n学校関係者評価\n第三者評価"}, {"num": 46, "red": false, "q": "新しい学校に赴任後、最初に提出する書類を２つあげてください。", "a": "着任届\n宣誓書"}, {"num": 47, "red": false, "q": "公務員の休業の種類は４つあります。その中から１つあげてください。", "a": "自己啓発等休業\n育児休業\n配偶者同行休業\n大学院修学休業"}, {"num": 48, "red": false, "q": "特別支援学級における「特別の教育課程」は当該学年の教育課程以外に取り入れる活動があります。それは何ですか？", "a": "自立活動"}, {"num": 49, "red": false, "q": "仕事・子育て両立支援ガイドブックからの出題です。新生児育児参加休暇は何日取得できますか。", "a": "１５日"}, {"num": 50, "red": false, "q": "中学校部活動１週間あたりの活動時間の上限は何時間ですか？", "a": "１１時間"}, {"num": 51, "red": false, "q": "義務教育諸学校の教育職員（校長、教頭を除く）に、教職調整額が支給される。令和８年１月１日から、給料月額の何％が支給されるか。", "a": "0.05"}, {"num": 52, "red": false, "q": "県が取得率１００％を目指している子育てのための休暇・休業等制度が３つあります。その中から１つあげてください。", "a": "配偶者出産休暇\n育児参加休暇\n育児休業"}, {"num": 53, "red": false, "q": "校長が超過勤務を命ずることができるケースが４つあります。いわゆる「はどめ４項目」ですが、その４つとは何ですか？その中から２つあげてください。", "a": "・校外学習その他生徒の実習に関する業務\n・修学旅行その他学校の行事に関する業務\n・職員会議に関する業務\n・非常災害の場合、児童又は生徒の指導に関し緊急の措置を必要とする場合その他やむを得ない場合に必要な業務"}, {"num": 54, "red": false, "q": "令和３年１月２６日に中央教育審議会から発出した「全ての子どもたちの可能性を引き出す個別最適な学びと協働的な学びの実現」を取りまとめた答申の名前は何？", "a": "令和の日本型学校教育"}, {"num": 55, "red": false, "q": "令和５年３月に取りまとめた「誰一人取り残さない学びの保障に向けた登校対策」を何というか？", "a": "COCOLOプラン"}, {"num": 56, "red": false, "q": "地域とともにある学校づくりのための有効なツールとしてコミュニティ・スクールが設置された。保護者や地域住民などが学校運営に参画し、一体となって特色ある学校づくりを進めるための、学校とつなぐ役目の地域の方を何というか？", "a": "地域学校協働活動推進委員"}, {"num": 57, "red": false, "q": "「探究的な学び」における個別最適な学びと共同的な学びの一体的な充実を目指したモデル事業を発信し、主体的・対話的で深い学びの視点からの授業改善を推進するプロジェクト名は何ですか？", "a": "学びのイノベーション推進プロジェクト"}, {"num": 58, "red": false, "q": "子供たち一人一人の、自分自身で未来を拓くための「学ぶ力」を向上させることをねらいとしたプロジェクト名は何ですか？", "a": "未来を拓く学ぶ力向上プロジェクト"}, {"num": 59, "red": false, "q": "高度な専門性や優れた指導力をもつ人材を活用した遠隔教育を実施することで、質の高い教育を実現し、児童生徒の学力向上を図ることをねらいとした事業名は何か？", "a": "いばらき遠隔教育推進事業"}, {"num": 60, "red": false, "q": "2030年度より実施される学習指導要領の論点整理が発表されました。３つの基本方針とはどんなことですか。", "a": "主体的・対話的で深い学びの実装\n多様性の包摂\n実現可能性の確保"}, {"num": 61, "red": false, "q": "生徒指導上の新たな課題に対応するマニュアルのアップデートについて通知が出されています。この中で言う新たな課題とはどのようなものですか。", "a": "性的な被害\nＳＮＳに起因したトラブル\n児童生徒間の事故"}, {"num": 62, "red": false, "q": "ＣｈａｔＧＰＴ等の生成ＡＩの利用にあたってのガイドラインが策定されました。基本的な姿勢とはどんなことですか。", "a": "利用目的を明確化するとともに、事前に上司の承認をえる"}, {"num": 63, "red": false, "q": "令和８年４月１日から施行される教職調整額に関する法律を何というか。", "a": "公立の義務教育学校等の教育職員の給与等に関する特別措置法"}, {"num": 64, "red": false, "q": "上記の法律で、公立学校の校長が学校運営協議会の承認を得ることになっている学校運営の「基本的な方針」に追加される内容は何か。", "a": "業務量管理・健康確保措置の実施に関する内容"}, {"num": 65, "red": false, "q": "生徒指導提要によれば、自殺予防に関するのリスクマネジメントや自殺や自殺未遂が発生した際のクライシスマネジメントにあたりチームを立ち上げる必要があります。その名前は何か。", "a": "リ：校内連携型危機対応チーム\nク：ネットワーク型緊急支援チーム"}, {"num": 66, "red": false, "q": "子供たち一人一人が自分自身で未来を拓くための「学ぶ力」を高められるようにするため、全国学力・学習状況調査結果から明らかになった本県児童生徒の学習上の課題の改善を図るために実施される事業の名前を何というか。", "a": "令和７年度未来を拓く学ぶ力向上プロジェクト"}, {"num": 67, "red": false, "q": "学校事故について国に報告する必要がある内容はどのような事故か。", "a": "死亡事故\n意識不明等児童生徒の命に関わる重大な事案"}, {"num": 68, "red": false, "q": "児童生徒が自ら課題を発見・解決できる学力を確実に育成するため、各種学力調査等の分析結果を基に授業改善を図るとともに、外部の教育的資源などを活用した質の高い教育を推進する事業名は何ですか。", "a": "令和７年度学力向上推進プロジェクト"}, {"num": 69, "red": false, "q": "いじめの重大事態に対する未然防止や適切な対応を推進する観点から策定されたガイドラインを何というか。", "a": "いじめの重大事態の調査に関するガイドライン"}, {"num": 70, "red": false, "q": "「自立活動の指導」の基本的な考え方とは何か。", "a": "障害による学習面や生活面における困難の改善・克服するための一人一人の状況に応じた指導を行う指導領域"}, {"num": 71, "red": false, "q": "特別支援教育に関する校内支援体制の充実を図る上で、学級担任に求められる内容はどのようなものか。", "a": "わかりやすい授業づくり\n多様性を尊重した学級経営"}, {"num": 72, "red": false, "q": "産後パパ育休が取得出来る期間と回数を答えなさい。", "a": "産後８週以内\n２回まで"}, {"num": 73, "red": false, "q": "探究的な学びにおける学習のポイントを５つ示しなさい。", "a": "課題の発見\n情報の収集\n整理・分析\nまとめ・表現\n振り返り"}, {"num": 74, "red": false, "q": "魅力ある学校・学級とはどんな学校・学級ですか。", "a": "児童生徒が楽しく安心して通うことができ、もっている力を発揮できる学校・学級"}, {"num": 75, "red": false, "q": "どのように「魅力ある学校・学級づくり」に取り組みますか。", "a": "特別活動等による「集団づくり」とや各教科の「授業づくり」を通して、全ての児童生徒に活躍の場と互いに認め合う機会を確保すること"}, {"num": 76, "red": false, "q": "教職員の支援の方向性をどのように変容させるとよいか。", "a": "”させる”から”支える”へ"}, {"num": 77, "red": false, "q": "教育公務員特例法に基づく公立の小学校等の校長及び教員としての資質の向上に関する指標の策定に関する指針の改正では、校長に求められる基本的な役割を３つ示しています。それは何ですか。", "a": "学校経営方針の提示\n組織的づくり\n学校内外とのコミュニケーション"}, {"num": 78, "red": false, "q": "部分休業では１日につき何時間を超えない範囲で取得出来るか。単位はどれくらいか。", "a": "１日につき２時間以内\n３０分単位"}, {"num": 79, "red": false, "q": "部分休業では１年につき何時間を超えない範囲で取得出来るか。単位はどれくらいか。", "a": "１年につき７７時間３０分\n１時間単位"}, {"num": 80, "red": false, "q": "いばらき働き方改革推進月間は何月ですか。", "a": "８月と１１月"}, {"num": 81, "red": false, "q": "ＶＵＣＡ時代とはどのような意味ですか", "a": "変動性\n不確実性\n複雑性\n曖昧性"}, {"num": 82, "red": false, "q": "ウェルビーイングとはどのような意味か。", "a": "短期的な幸福のみならず、生きがいや人生の意義など将来にわたる持続的な幸福を含むもの"}, {"num": 83, "red": false, "q": "ＯＥＣＤでは非認知能力をどのように規定しているか。", "a": "「社会情動的スキル」　以下は例\n目標の達成\n感情のコントロール\n協働性\n開放性\n他者とのかかわり\n複合的な能力　など"}, {"num": 84, "red": false, "q": "超勤４項目とは何か。", "a": "・校外学習その他生徒の実習に関する業務\n・修学旅行その他学校の行事に関する業務\n・職員会議に関する業務\n・非常災害の場合、児童又は生徒の指導に関し緊急の措置を必要とする場合その他やむを得ない場合に必要な業務"}, {"num": 85, "red": false, "q": "メンタルヘルス不調を予防する３つの段階とはどんなことか。", "a": "一次予防：未然防止\n二次予防：早期発見、早期対応\n三次予防：復職支援"}, {"num": 86, "red": false, "q": "新たな教師の学びの姿とはどんなことか。", "a": "学び続ける教師"}, {"num": 87, "red": false, "q": "教職員等による児童生徒性暴力を防ぐために制定された法律名は。", "a": "教育職員等による児童生徒性暴力等の防止等に関する法律"}, {"num": 88, "red": false, "q": "パワーハラスメントの６類型とは何か。", "a": "身体的な攻撃\n精神的な攻撃\n人間関係からの切り離し\n過大な要求\n過小な要求\n個の侵害"}, {"num": 89, "red": false, "q": "通知文「教職員の不祥事根絶に向けた重点対策」の実施では、４つの不祥事の類型について重点対策をとるように記されている。その４つとは何ですか。", "a": "飲酒運転\n体罰\n盗撮\nわいせつ行為"}, {"num": 90, "red": false, "q": "児童生徒に対する不適切な指導等を根絶するため、学校長のリーダーシップの下、別紙参考資料を活用した研修が求められました。別紙資料の名前を答えなさい。", "a": "人権教育の日常化を目指す チェックリスト"}, {"num": 91, "red": false, "q": "教育・保育などのこどもに接する場での、こどもへの性暴力を防ぎ、こどもの心と身体を守るための法律を何というか。", "a": "こども性暴力防止法"}, {"num": 92, "red": false, "q": "いばらき教育の日はいつ？", "a": "46327"}, {"num": 93, "red": false, "q": "いばらき教員養成推進事業で行われている３つの事業とは何？", "a": "・いばらき魅力度アップキャンペーン\n・教員養成セミナー事業\n・いばらき輝く教師塾"}, {"num": 94, "red": false, "q": "「国及び地方公共団体は、学校給食の普及と健全な発達を図るように努めなければならない」と規定規定している法令名は？", "a": "学校給食法"}, {"num": 95, "red": false, "q": "学校徴収金の取扱いに関するガイドラインでは、執行状況の定期検査は年何回実施することになっているか。", "a": "３回"}, {"num": 96, "red": false, "q": "2023年4月から施行された、子どもの権利の擁護を図り、子ども施策を総合的に推進することなどを目的とする法律を何と言う？", "a": "こども基本法"}, {"num": 97, "red": false, "q": "教育長と教育委員の任期はそれぞれ何年？", "a": "教育長　　3年\n教育委員　4年"}, {"num": 98, "red": false, "q": "教育長と教育委員の任期を定めた法令は？", "a": "地方教育行政の組織及び運営に関する法律"}, {"num": 99, "red": false, "q": "教室以外の居場所を確保し、教室に入りづらい生徒や不登校の状況にある生徒の多様な学びをサポートすることを目的とした事業名は？", "a": "校内フリースクール設置促進事業"}, {"num": 100, "red": false, "q": "学校運営協議会が設置されている学校を何と言いますか。", "a": "コミュニティ・スクール"}, {"num": 101, "red": false, "q": "「子どもの貧困対策の推進に関する法律８条」にもとづき閣議決定された、「こども大綱」は何の実現を目指していますか。", "a": "こどもまんなか社会"}, {"num": 102, "red": false, "q": "茨城県では、新規採用教職員並びに経験年数の少ない教職員に対する支援の充実を図るため、学校での勤務から社会人としての生活、私生活に至る生活全般を対象として相談窓口を設置した。その名称は何ですか？", "a": "悩み事ワンストップ相談窓口"}, {"num": 103, "red": false, "q": "教員評価に係る自己申告書は、コンプライアンス、働き方改革、ＩＣＴ活用とあと一つは何ですか？", "a": "改革意欲"}, {"num": 104, "red": false, "q": "本来大人が担うと想定されている家事や家族の世話などを日常的に行っている子どものことを何というか。", "a": "ヤングケアラー"}, {"num": 105, "red": false, "q": "子どもたちの学びがよりよく、より深まるように、学校の教育活動全体をデザインし、実行し、評価していくことを何というか。", "a": "カリュキュラム・マネジメント"}, {"num": 106, "red": false, "q": "出席状況が良好でなく、休業日を除き引き続き何日出席がない場合は、教育委員会に報告しなければならないか。", "a": "７日"}, {"num": 107, "red": false, "q": "問題番号106について定めている法令名は何か？", "a": "学校教育法施行令"}, {"num": 108, "red": false, "q": "出席簿の保存年限は何年か？", "a": "５年"}, {"num": 109, "red": false, "q": "県で配置している学校での諸問題解決のための専門スタッフは何か？\n３つあげてください。", "a": "スクールカウンセラー\nスクールロイヤー\nスクールソーシャルワーカー"}, {"num": 110, "red": false, "q": "ラーケーションは保護者の要請によって、児童生徒が登校しなくても、欠席扱いにしない日になっている。年何日までとれるか？", "a": "５日"}, {"num": 111, "red": false, "q": "いばらき遠隔地教育実証研究事業の実施形態は２つある。２つとは何型か？", "a": "エリア型\nピンポイント型"}, {"num": 112, "red": false, "q": "小学校の学習指導要領を国が定める法的根拠は何か？", "a": "学校教育法\n学校教育法施行規則"}, {"num": 113, "red": false, "q": "学習指導要領の理念は何か？", "a": "社会に開かれた教育課程"}, {"num": 114, "red": false, "q": "学習指導要領で求めている新しい学びとは何ですか？", "a": "主体的・対話的で深い学び"}, {"num": 115, "red": false, "q": "学習指導要領では障害のある児童生徒に対して、ある資料の作成が求められています。ある資料とは何ですか？", "a": "個別の教育支援計画"}, {"num": 116, "red": false, "q": "学習指導要領では道徳教育の充実が求められています。道徳科の授業で重視されていることは何ですか？", "a": "考え、議論する道徳"}, {"num": 117, "red": false, "q": "学力の３要素を規定している法令名は？", "a": "学校教育法"}, {"num": 118, "red": false, "q": "学力の３要素とは、基礎的な知識及び技能、知識及び技能を活用して課題を解決するために必要な思考力、判断力、表現力等とあと１つな何ですか？", "a": "主体的に学習に取り組む態度"}, {"num": 119, "red": false, "q": "人が身体的にも、精神的にも、社会的にも良好で全てが満たされた状態を何というか？", "a": "ウェルビーイング"}, {"num": 120, "red": false, "q": "教育課程実施報告書は市町村教育委員会にいつまでに提出するか？", "a": "46142"}, {"num": 121, "red": false, "q": "教育課程編成書は市町村教育委員会にいつまでに提出するか？", "a": "46112"}, {"num": 122, "red": false, "q": "準教科書の使用については、いつまでにどんな書類を付けて申請するか。", "a": "使用１ヶ月前\n準教科書使用承認申請書"}, {"num": 123, "red": false, "q": "副読本、その他の図書の使用については、いつまでにどんな書類を付けて申請するか。", "a": "使用２０日前\n教材届出書"}, {"num": 124, "red": false, "q": "教科書の採択は、当該教科書を使用する年の前年度のいつまでに行わなければならないか。", "a": "46265"}, {"num": 125, "red": false, "q": "同一の教科書を採択する期間は何年か？", "a": "４年"}, {"num": 126, "red": false, "q": "児童生徒が、教師の指示に従わない、反抗的な態度をとるなど、自分の心の中に生じた怒りの対処法を何というか。", "a": "アンガーマネジメント"}, {"num": 127, "red": false, "q": "県ではいじめ問題の早期対応・早期解決に向けて、社会福祉士等の専門家を要請に応じて小中学校に派遣している。この専門家を何というか。", "a": "スクールソーシャルワーカー"}, {"num": 128, "red": false, "q": "いじめや保護者とのトラブルの対応について、学校の求めに応じて、法律上の助言をする弁護士のことを何というか。", "a": "スクールロイヤー"}, {"num": 129, "red": false, "q": "「学級がうまく機能しない状況」の兆候がある、あるいは問題の深刻化が懸念される学級に、経験豊かな退職教員等を非常勤講師として措置し、複数の教員によるきめ細かな指導を行い、学級運営の改善を図ることを目的とした事業名は？", "a": "学級改善支援事業"}, {"num": 130, "red": false, "q": "問題番号１２９の措置条件の１単位期間の長さは？", "a": "１２週間"}, {"num": 131, "red": false, "q": "問題番号１２９の措置条件は\n１日あたり何時間？\n１週間あたり何日？\n１単位期間あたり何時間？", "a": "１日あたり３時間\n１週間あたり５日間\n１単位期間あたり１５６時間"}, {"num": 132, "red": false, "q": "虐待の種類は４種類ある。この４種類とはどんな虐待か？", "a": "身体的虐待\n性的虐待\nネグレクト\n心理的虐待"}, {"num": 133, "red": false, "q": "生徒指導提要では生徒指導の実践上の視点として４つの視点を挙げている。４つの視点とは何か？", "a": "自己存在感の感受\n共感的な人間関係の育成\n安全・安心な風土の醸成\n自己決定の場の提供"}, {"num": 134, "red": false, "q": "不登校児童生徒の定義を定める法律は何か？", "a": "教育機会確保法"}, {"num": 135, "red": false, "q": "インフルエンザ様疾患発生時の措置として、欠席率が４％を超える時はどうするか？", "a": "異常欠席と見なす。"}, {"num": 136, "red": false, "q": "インフルエンザ様疾患発生時の措置として、欠席率が１０％を超える時はどうするか？", "a": "欠席理由を調査する。"}, {"num": 137, "red": false, "q": "インフルエンザ様疾患発生時の措置として、欠席率が１５％を超える時はどうするか？", "a": "学校医による健康診断を行う。"}, {"num": 138, "red": false, "q": "インフルエンザ様疾患発生時の措置として、欠席率が２０％を超える時はどうするか？", "a": "学級閉鎖、学年閉鎖、休校の措置をとる。"}, {"num": 139, "red": false, "q": "校長は翌年度に係る児童、生徒及び職員の保健又は安全に関する事項について、計画を立てなければならない。この計画を何というか？", "a": "学校保健安全計画"}, {"num": 140, "red": false, "q": "問題番号１３６の計画はいつまでに教育委員会教育長に提出しなければならないか？", "a": "２月末日"}, {"num": 141, "red": false, "q": "児童生徒等の健康診断は毎年いつまでに行わなければならないか？", "a": "46203"}, {"num": 142, "red": false, "q": "健康診断終了後、その結果を何日以内に保護者に通知しなければならないか？", "a": "２１日"}, {"num": 143, "red": false, "q": "健康診断票の保存期間は何年？", "a": "５年"}, {"num": 144, "red": false, "q": "特別支援教育において、平成２８年度４月より施行されている合理的配慮の提供を義務づけた法律名は？", "a": "障害者差別解消法"}, {"num": 145, "red": false, "q": "小・中学校等における特別支援学級の教育課程編成ガイド（３版）によると、「通級による指導」の指導時間は年間何単位時間までとされているか？", "a": "２８０時間"}, {"num": 146, "red": false, "q": "小・中学校等における特別支援学級の教育課程編成ガイド（３版）によると、特別支援学級を指導の場とする授業時数は週何時間を下回らないこととされているか？", "a": "９時間"}, {"num": 147, "red": false, "q": "通常学級に在籍する発達障害の可能性のある特別な教育的支援を必要とする児童生徒に関する調査によると、通常学級に在籍する児童生徒で何％が発達障害の可能性があるとされているか？", "a": "0.088"}, {"num": 148, "red": false, "q": "教諭の条件付採用期間はどれだけか？", "a": "１年"}, {"num": 149, "red": false, "q": "養護教諭の条件付採用期間はどれだけか？", "a": "６月"}, {"num": 150, "red": false, "q": "栄養教諭の条件付採用期間はどれだけか？", "a": "６月"}, {"num": 151, "red": false, "q": "事務職員の条件付採用期間はどれだけか？", "a": "６月"}, {"num": 152, "red": false, "q": "条件付採用期間が６月の者の教員評価の評価基準日はいつか？", "a": "46266"}, {"num": 153, "red": false, "q": "条件付採用期間が１年の者の教員評価の評価基準日はいつか？", "a": "46054"}, {"num": 154, "red": false, "q": "茨城県公立の小学校等の校長及び教員の資質の向上に関する指標では第１期（１～５年）の区分は何期とされているか。", "a": "形成期"}, {"num": 155, "red": false, "q": "茨城県公立の小学校等の校長及び教員の資質の向上に関する指標では第２期（６～１１年）の区分は何期とされているか。", "a": "成長期"}, {"num": 156, "red": false, "q": "茨城県公立の小学校等の校長及び教員の資質の向上に関する指標では第１期（１２～２３年）の区分は何期とされているか。", "a": "発展・充実期"}, {"num": 157, "red": false, "q": "茨城県公立の小学校等の校長及び教員の資質の向上に関する指標では第１期（２４年～）の区分は何期とされているか。", "a": "貢献・深化期"}, {"num": 158, "red": false, "q": "学級担任をしている者の義務教育等教員特別手当が令和８年４月１日から加算されることとなった、いくら加算されるか。", "a": "３０００円"}, {"num": 159, "red": false, "q": "教員の負担を軽減するため若手のサポートなどを担い、教諭と主幹教諭の間の中堅教諭を対象にした、新たな職を何というか。", "a": "主務教諭"}, {"num": 160, "red": false, "q": "問題番号１５６の職には教諭より高い給与が加算される。いくらぐらい加算されるか。", "a": "６０００円程度"}, {"num": 161, "red": false, "q": "司書教諭は何学級以上の学校には置かなければならないか。", "a": "１２学級以上"}, {"num": 162, "red": false, "q": "神経精神疾患により長期療養中である教職員の円滑な職場復帰を目的として実施されるのは何か。", "a": "職場復帰トレーニング"}, {"num": 163, "red": false, "q": "教育公務員特例法２５条に規定される指導改善研修の期間は最大で何年になるか。", "a": "２年"}, {"num": 164, "red": false, "q": "教育公務員特例法２６条に規定される大学院修学休業の期間は最大で何年になるか。", "a": "３年"}, {"num": 165, "red": false, "q": "指導力に課題や不安のある教員に対して、校内研修の充実等により、指導力の向上や回復を目的とした研修を何というか。", "a": "スキルアップ研修"}, {"num": 166, "red": false, "q": "問題番号１６５の研修期間はどれぐらいか。", "a": "６ヶ月"}, {"num": 167, "red": false, "q": "教育公務員特例法２２条の３に規定されている学校の設置者に策定が義務づけられたものは何か？", "a": "教員育成指標"}, {"num": 168, "red": false, "q": "教育公務員特例法２３条に定められている研修とは初任者研修ともう一つは何？", "a": "中堅教諭等資質向上研修"}, {"num": 169, "red": false, "q": "茨城県教職員健康診査委員会は原則として毎月の開催予定日が決められているが、いつ開催されるのか？", "a": "毎月第３火曜日"}, {"num": 170, "red": false, "q": "茨城県教職員健康診査委員会の書類提出日は開催予定日の何日前か？", "a": "８日前"}, {"num": 171, "red": false, "q": "茨城県教職員健康診査委員会の対象となるのは療養期間が連続して何ヶ月以上か？", "a": "３ヶ月"}, {"num": 172, "red": false, "q": "夏季特別休暇は何日取得できるか？", "a": "５日間"}, {"num": 173, "red": false, "q": "夏季特別休暇を承認する時期はいつからいつまでか？", "a": "６月１日から１０月３１日"}, {"num": 174, "red": false, "q": "学校教育法施行令第２条の規定による学齢簿の作成はいつまでに行わなければならないか？", "a": "46326"}, {"num": 175, "red": false, "q": "教育長が命じる校長の出張は何日以上の時か？", "a": "３日"}, {"num": 176, "red": false, "q": "勤務成績の証明で勤務成績良好の証明が得られるのは、勤務を要する日のどれだけ以上の出勤を必要とするか？", "a": "５／６"}, {"num": 177, "red": false, "q": "学校教育法施行規則で定められている、職務命令による主任を全てあげよ。", "a": "教務主任、学年主任、保健主事\n生徒指導主事、進路指導主事"}, {"num": 178, "red": false, "q": "Ａ教諭は令和７年４月１日に小学校教諭として新規採用された。４月１日に付与された年次休暇の日数は何日？", "a": "１５日\n（２０日×９月／１２月）"}, {"num": 179, "red": false, "q": "Ａ教諭は令和７年４月１日に小学校教諭として新規採用された。４月１日以降Ａ教諭が全く年次休暇を取得していない場合は、令和８年１月１日現在の年次休暇の年数は何日？", "a": "３５日\n（１５日＋２０日）\n年次休暇は２年間有効である。"}, {"num": 180, "red": false, "q": "地方公務員法２８条にある、地方公務員に科せられる分限処分の種類を４つあげよ。", "a": "免職、降任、休職、降給"}, {"num": 181, "red": false, "q": "私傷病による療養休暇は通常上限は何日か？", "a": "９０日"}, {"num": 182, "red": false, "q": "悪性新生物（がん）と診断された場合は特定療養休暇が取得できる。その上限は何日か？", "a": "１８０日"}, {"num": 183, "red": false, "q": "労働基準法に定められた労働時間は１日何時間か？１週間で何時間か？", "a": "１日　　   ７時間４５分\n１週間　３８時間４５分"}, {"num": 184, "red": false, "q": "労働基準法に定められた休憩時間は何分か。\n６時間を超える場合は？\n８時間を超える場合は？", "a": "６時間を超える場合　４５分\n８時間を超える場合　６０分"}, {"num": 185, "red": false, "q": "労働基準法に定められた休日は１週間で何日か？", "a": "１日以上"}];
+const STORAGE_KEY = 'koucho_shiken_v2';
+
+const state = {
+  mode: 'all',
+  index: 0,
+  list: [],
+  revealed: false,
+  judgments: {},  // { num: 'ok'|'maybe'|'ng' }
+  lastSeen: {}    // { mode: lastQuestionNum }
+};
+
+// ============ Storage (localStorage = 永続保存) ============
+function loadState() {
+  try {
+    const stored = localStorage.getItem(STORAGE_KEY);
+    if (stored) {
+      const data = JSON.parse(stored);
+      state.judgments = data.judgments || {};
+      state.lastSeen = data.lastSeen || {};
+      state.mode = data.mode || 'all';
+    }
+  } catch(e) {
+    console.warn('読み込み失敗', e);
+  }
+}
+
+function saveState() {
+  try {
+    const data = {
+      judgments: state.judgments,
+      lastSeen: state.lastSeen,
+      mode: state.mode
+    };
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+  } catch(e) {
+    console.warn('保存失敗', e);
+  }
+}
+
+// ============ List building ============
+function buildList(preserveIndex = false) {
+  let list;
+  if (state.mode === 'all') list = [...QUESTIONS];
+  else if (state.mode === 'red') list = QUESTIONS.filter(q => q.red);
+  else if (state.mode === 'ng') list = QUESTIONS.filter(q => state.judgments[q.num] === 'ng');
+  else if (state.mode === 'maybe') list = QUESTIONS.filter(q => state.judgments[q.num] === 'maybe');
+  else if (state.mode === 'unseen') list = QUESTIONS.filter(q => !state.judgments[q.num]);
+  state.list = list;
+  
+  if (!preserveIndex) {
+    // 続きから再開：lastSeenに記録された問題番号があれば、そこから始める
+    const lastNum = state.lastSeen[state.mode];
+    if (lastNum != null) {
+      const idx = list.findIndex(q => q.num === lastNum);
+      state.index = idx >= 0 ? idx : 0;
+    } else {
+      state.index = 0;
+    }
+  }
+  
+  if (state.index >= list.length) state.index = Math.max(0, list.length - 1);
+}
+
+function updateCounts() {
+  const counts = {
+    all: QUESTIONS.length,
+    red: QUESTIONS.filter(q => q.red).length,
+    ng: QUESTIONS.filter(q => state.judgments[q.num] === 'ng').length,
+    maybe: QUESTIONS.filter(q => state.judgments[q.num] === 'maybe').length,
+    unseen: QUESTIONS.filter(q => !state.judgments[q.num]).length
+  };
+  for (const k in counts) {
+    const el = document.getElementById('cnt-' + k);
+    if (el) el.textContent = counts[k];
+  }
+  
+  // 全体サマリー
+  const ok = QUESTIONS.filter(q => state.judgments[q.num] === 'ok').length;
+  document.getElementById('sumOk').textContent = ok;
+  document.getElementById('sumMaybe').textContent = counts.maybe;
+  document.getElementById('sumNg').textContent = counts.ng;
+  document.getElementById('sumUnseen').textContent = counts.unseen;
+}
+
+function shuffle() {
+  for (let i = state.list.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [state.list[i], state.list[j]] = [state.list[j], state.list[i]];
+  }
+  state.index = 0;
+  state.revealed = false;
+  recordLastSeen();
+  render();
+  showToast('シャッフルしました');
+}
+
+function recordLastSeen() {
+  if (state.list.length > 0 && state.list[state.index]) {
+    state.lastSeen[state.mode] = state.list[state.index].num;
+    saveState();
+  }
+}
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(showToast._timer);
+  showToast._timer = setTimeout(() => t.classList.remove('show'), 1500);
+}
+
+// ============ Render ============
+function render() {
+  updateCounts();
+  
+  const list = state.list;
+  
+  // モードボタンの active 状態を更新
+  document.querySelectorAll('.mode-btn').forEach(btn => {
+    btn.classList.toggle('active', btn.dataset.mode === state.mode);
+  });
+  
+  if (list.length === 0) {
+    document.getElementById('metaNum').textContent = '';
+    document.getElementById('stats').textContent = '0 / 0';
+    document.getElementById('questionText').innerHTML = 
+      '<div class="empty-state">該当する問題がありません<br><small style="font-size:13px;line-height:2">別のモードを選んでください</small></div>';
+    document.getElementById('revealArea').style.display = 'none';
+    document.getElementById('answerSection').classList.remove('visible');
+    document.getElementById('progressFill').style.width = '0%';
+    return;
+  }
+  
+  const q = list[state.index];
+  
+  // メタ情報
+  let metaHtml = '問 ' + q.num;
+  if (q.red) metaHtml += ' <span class="red-badge">令和8</span>';
+  const j = state.judgments[q.num];
+  if (j === 'ok') metaHtml += ' <span class="judge-badge ok">⭕️</span>';
+  else if (j === 'maybe') metaHtml += ' <span class="judge-badge maybe">🔺</span>';
+  else if (j === 'ng') metaHtml += ' <span class="judge-badge ng">❌</span>';
+  document.getElementById('metaNum').innerHTML = metaHtml;
+  
+  document.getElementById('stats').textContent = (state.index + 1) + ' / ' + list.length;
+  document.getElementById('questionText').textContent = q.q;
+  document.getElementById('answerText').textContent = q.a;
+  
+  document.getElementById('revealArea').style.display = state.revealed ? 'none' : 'block';
+  document.getElementById('answerSection').classList.toggle('visible', state.revealed);
+  
+  // 判定ボタンの「現在の判定」をハイライト
+  document.querySelectorAll('.judge-btn').forEach(btn => {
+    btn.classList.toggle('current', btn.dataset.judge === j);
+  });
+  
+  const progress = ((state.index + 1) / list.length) * 100;
+  document.getElementById('progressFill').style.width = progress + '%';
+  
+  document.getElementById('prevBtn').disabled = state.index === 0;
+  
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+// ============ Actions ============
+function reveal() {
+  state.revealed = true;
+  render();
+}
+
+function next() {
+  if (state.list.length === 0) return;
+  if (state.index < state.list.length - 1) {
+    state.index++;
+    state.revealed = false;
+    recordLastSeen();
+    render();
+  } else {
+    showToast('このモードの最後の問題です');
+  }
+}
+
+function prev() {
+  if (state.index > 0) {
+    state.index--;
+    state.revealed = false;
+    recordLastSeen();
+    render();
+  }
+}
+
+// 重要：判定したら、その問題は判定情報を保持したまま次へ進む
+// 「要復習」モードで❌を⭕️に変更しても、現在のリストからは即座に消えず、
+// 次の問題に進んでから次にモード切替したときに反映される
+function judge(j) {
+  const q = state.list[state.index];
+  if (!q) return;
+  
+  state.judgments[q.num] = j;
+  saveState();
+  
+  // 視覚的フィードバック
+  const labels = { ok: '⭕️ できた', maybe: '🔺 うろ覚え', ng: '❌ 要復習' };
+  showToast(labels[j] + ' で記録');
+  
+  // 即座に次へ進む（リストの再構築はしない＝うろ覚えに変更してもその場で消えない）
+  setTimeout(() => {
+    if (state.index < state.list.length - 1) {
+      state.index++;
+      state.revealed = false;
+      recordLastSeen();
+      render();
+    } else {
+      // 最後の問題で判定したら、結果を表示
+      render();
+      showToast('このモード一周完了！');
+    }
+  }, 300);
+}
+
+function changeMode(newMode) {
+  state.mode = newMode;
+  state.revealed = false;
+  buildList(false);  // 続きから再開
+  saveState();
+  render();
+}
+
+function resetCurrentMode() {
+  if (!confirm('このモードを最初から始めますか？\n（判定記録は消えません）')) return;
+  state.index = 0;
+  state.revealed = false;
+  buildList(false);
+  state.index = 0;
+  recordLastSeen();
+  render();
+  showToast('最初に戻りました');
+}
+
+// ============ Events ============
+document.querySelectorAll('.mode-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    changeMode(btn.dataset.mode);
+  });
+});
+
+document.getElementById('revealBtn').addEventListener('click', reveal);
+document.getElementById('nextBtn').addEventListener('click', next);
+document.getElementById('prevBtn').addEventListener('click', prev);
+document.getElementById('shuffleBtn').addEventListener('click', shuffle);
+document.getElementById('resetBtn').addEventListener('click', resetCurrentMode);
+
+document.querySelectorAll('.judge-btn').forEach(btn => {
+  btn.addEventListener('click', () => judge(btn.dataset.judge));
+});
+
+document.addEventListener('keydown', (e) => {
+  if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
+  if (e.key === ' ' || e.code === 'Space') {
+    e.preventDefault();
+    if (!state.revealed) reveal();
+    else next();
+  } else if (e.key === 'ArrowRight') {
+    next();
+  } else if (e.key === 'ArrowLeft') {
+    prev();
+  } else if (e.key === '1') {
+    if (state.revealed) judge('ok');
+  } else if (e.key === '2') {
+    if (state.revealed) judge('maybe');
+  } else if (e.key === '3') {
+    if (state.revealed) judge('ng');
+  }
+});
+
+document.getElementById('card').addEventListener('click', (e) => {
+  if (e.target.closest('button')) return;
+  if (!state.revealed) reveal();
+});
+
+// ============ Init ============
+loadState();
+buildList(false);
+render();
+recordLastSeen();
+</script>
+</body>
+</html>
